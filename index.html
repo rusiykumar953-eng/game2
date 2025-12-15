@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart-Match: Dynamic Multiplication Match</title>
+    <style>
+        /* CSS: Graphic Design */
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #e6f7ff; 
+            color: #333;
+            padding: 20px;
+        }
+
+        .container {
+            text-align: center;
+            background-color: #ffffff;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            max-width: 95%;
+            width: 550px;
+            position: relative; 
+        }
+
+        h1 {
+            color: #ff6347; 
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        /* Score and Life Board */
+        #score-board {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+            padding: 0 5px;
+        }
+
+        #lives {
+            font-size: 1.5em;
+            color: #ff0000; /* Red hearts */
+        }
+        
+        /* Game Grid Container (Two Columns) */
+        #game-board {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .column {
+            width: 48%; 
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Card (Box) Style */
+        .card {
+            background-color: #4682b4; 
+            color: white;
+            padding: 15px 10px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.1s, transform 0.1s, box-shadow 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            user-select: none;
+        }
+
+        /* Question Card */
+        .card.question { background-color: #007bff; }
+        /* Answer Card */
+        .card.answer { background-color: #28a745; }
+        
+        /* Selected Card Style */
+        .card.selected {
+            transform: scale(1.05); 
+            box-shadow: 0 0 0 4px #ffc107; 
+            background-color: #ff8c00; 
+        }
+
+        /* Matched Card Style */
+        .card.matched {
+            background-color: #343a40; 
+            color: white;
+            cursor: default;
+            opacity: 0.5; 
+            pointer-events: none; 
+            box-shadow: none;
+        }
+
+        /* Start Button (Common Style) */
+        #start-button {
+            background-color: #ffc107; 
+            color: #333;
+            border: none;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+
+        #message {
+            margin-top: 15px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #007bff;
+        }
+
+        /* --- Game Over Popup (Modal) Style --- */
+        .modal {
+            display: none; 
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7); 
+            z-index: 10; 
+            border-radius: 15px;
+            
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background-color: #ffffff;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            width: 80%;
+            max-width: 300px;
+            animation: fadeIn 0.1s;
+        }
+        
+        .modal-content h2 {
+            color: #dc3545; /* Red */
+        }
+        
+        /* Score display in Modal */
+        #final-score {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #007bff;
+            margin: 10px 0;
+        }
+
+        #restart-button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.1em;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background-color 0.1s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1 id="game-title">Multiplication Practice</h1>
+        
+        <button id="start-button">Start Game</button>
+        
+        <div id="score-board" style="display: none;">
+            <span>Level: <span id="current-level">1</span> | Matches: <span id="matches">0</span> / 5</span>
+            <span id="lives">❤️ ❤️ ❤️</span>
+        </div>
+        
+        <div id="game-board" style="display: none;">
+            <div id="question-column" class="column"></div>
+            <div id="answer-column" class="column"></div>
+        </div>
+
+        <div id="message">Click "Start Game" to begin the multiplication match.</div>
+        
+        <div id="gameOverModal" class="modal">
+            <div class="modal-content">
+                <h2>Game Over! 😔</h2>
+                <p id="final-score">You completed 0 levels.</p>
+                <button id="restart-button">Restart</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript: Game Logic
+        
+        const NUM_PAIRS = 5; 
+        const MIN_FACTOR = 2; 
+        const MAX_FACTOR = 15; 
+        const INITIAL_LIVES = 3;
+        const NEXT_LEVEL_DELAY = 2000; // **2 seconds delay**
+
+        let questions = []; 
+        let answers = [];   
+        let selectedCard = null; 
+        let matches = 0;
+        let isProcessing = false;
+        let currentLevel = 1;
+        let lives = INITIAL_LIVES; 
+
+        const questionColumn = document.getElementById('question-column');
+        const answerColumn = document.getElementById('answer-column');
+        const startButton = document.getElementById('start-button');
+        const matchesSpan = document.getElementById('matches');
+        const messageDiv = document.getElementById('message');
+        const currentLevelSpan = document.getElementById('current-level');
+        const gameTitle = document.getElementById('game-title');
+        const livesSpan = document.getElementById('lives');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const restartButton = document.getElementById('restart-button');
+        const finalScore = document.getElementById('final-score');
+
+        // Update Lives UI
+        function updateLives() {
+            livesSpan.textContent = '❤️ '.repeat(lives);
+            if (lives <= 0) {
+                endGame();
+            }
+        }
+
+        // Game Over
+        function endGame() {
+            isProcessing = true;
+            
+            // **Score Display Update**
+            const levelsCompleted = currentLevel - 1;
+            finalScore.textContent = `You completed ${levelsCompleted} level${levelsCompleted !== 1 ? 's' : ''}.`;
+            
+            gameOverModal.style.display = 'flex'; // Show modal
+            document.getElementById('game-board').style.display = 'none';
+            document.getElementById('score-board').style.display = 'none'; // Hide score board
+        }
+
+        // Generate New Level Data (Dynamic Questions)
+        function generateNewLevelData() {
+            let pairs = [];
+            let answersUsed = new Set(); 
+
+            while (pairs.length < NUM_PAIRS) {
+                const factor1 = Math.floor(Math.random() * (MAX_FACTOR - MIN_FACTOR + 1)) + MIN_FACTOR;
+                const factor2 = Math.floor(Math.random() * (MAX_FACTOR - MIN_FACTOR + 1)) + MIN_FACTOR;
+                const answer = factor1 * factor2;
+                const question = `${factor1} × ${factor2}`;
+
+                if (!answersUsed.has(answer)) {
+                    pairs.push({ question, answer: String(answer) });
+                    answersUsed.add(answer);
+                }
+            }
+            return pairs;
+        }
+
+        // Initialize Game
+        function initializeGame(resetLives = false) {
+            if (resetLives) {
+                currentLevel = 1;
+                lives = INITIAL_LIVES;
+                gameOverModal.style.display = 'none';
+                startButton.style.display = 'none'; // Hide start button when game is running
+            }
+
+            const gamePairs = generateNewLevelData();
+
+            questions = [];
+            answers = [];
+            gamePairs.forEach(pair => {
+                questions.push({ content: pair.question, type: 'question', matchId: pair.answer });
+                answers.push({ content: pair.answer, type: 'answer', matchId: pair.answer });
+            });
+            
+            shuffleArray(answers);
+            
+            questionColumn.innerHTML = '';
+            answerColumn.innerHTML = '';
+
+            questions.forEach(data => createCard(data, questionColumn));
+            answers.forEach(data => createCard(data, answerColumn));
+
+            gameTitle.textContent = `Level ${currentLevel} Multiplication `;
+            currentLevelSpan.textContent = currentLevel;
+            selectedCard = null;
+            matches = 0;
+            isProcessing = false;
+            matchesSpan.textContent = matches;
+            
+            updateLives();
+            messageDiv.textContent = 'Match the question with the correct answer!';
+            document.getElementById('score-board').style.display = 'flex'; // Show score board
+            document.getElementById('game-board').style.display = 'flex'; // Show game board
+        }
+
+        // Fisher-Yates Shuffle Algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // Create Card Element
+        function createCard(data, columnElement) {
+            const cardElement = document.createElement('div');
+            cardElement.classList.add('card', data.type);
+            cardElement.textContent = data.content;
+            cardElement.dataset.matchId = data.matchId;
+            cardElement.dataset.type = data.type;
+
+            cardElement.addEventListener('click', () => handleCardClick(cardElement));
+            columnElement.appendChild(cardElement);
+        }
+
+        // Card Click Handler
+        function handleCardClick(card) {
+            if (isProcessing || card.classList.contains('matched') || lives <= 0) {
+                return;
+            }
+
+            if (!selectedCard) {
+                // 1. First card selected
+                selectedCard = card;
+                card.classList.add('selected');
+                messageDiv.textContent = `Selected a ${card.dataset.type}. Now choose the matching ${card.dataset.type === 'question' ? 'answer' : 'question'}.`;
+            } else {
+                // 2. Second card selected
+                if (selectedCard.dataset.type === card.dataset.type) {
+                    // Same type: switch selection
+                    selectedCard.classList.remove('selected');
+                    selectedCard = card;
+                    card.classList.add('selected');
+                    messageDiv.textContent = `Selection changed. Choose the matching ${card.dataset.type === 'question' ? 'answer' : 'question'}.`;
+                    return;
+                }
+
+                // Different types: check match
+                isProcessing = true;
+                
+                if (selectedCard.dataset.matchId === card.dataset.matchId) {
+                    // ✅ Match! 
+                    matches++;
+                    messageDiv.textContent = '✅ Match Found! Excellent.';
+                    matchesSpan.textContent = matches;
+
+                    setTimeout(() => {
+                        selectedCard.classList.add('matched');
+                        card.classList.add('matched');
+                        selectedCard.classList.remove('selected');
+                        selectedCard = null;
+                        isProcessing = false;
+                        checkWin();
+                    }, 400);
+
+                } else {
+                    // ❌ Wrong Match!
+                    lives--;
+                    updateLives();
+                    if (lives > 0) {
+                        messageDiv.textContent = `❌ Wrong Match! 1 life lost. ${lives} left.`;
+                    }
+                    
+                    setTimeout(() => {
+                        selectedCard.classList.remove('selected');
+                        selectedCard = null;
+                        isProcessing = false;
+                    }, 800);
+                }
+            }
+        }
+
+        // Check for Win (and Auto-Next Level)
+        function checkWin() {
+            if (matches === NUM_PAIRS) {
+                // **Updated delay to 2 seconds**
+                messageDiv.innerHTML = `🌟 **Level ${currentLevel} Complete!** Next level starting in 2 seconds...`;
+                currentLevel++; 
+                isProcessing = true; 
+                
+                // *** Auto-Next Level Logic ***
+                setTimeout(() => {
+                    initializeGame(false); 
+                    isProcessing = false;
+                }, NEXT_LEVEL_DELAY); 
+            }
+        }
+
+        // Start Button Event Listener
+        startButton.addEventListener('click', () => {
+            initializeGame(true); // Start with life reset
+        });
+
+        // Restart Button Event Listener (from Popup)
+        restartButton.addEventListener('click', () => {
+            initializeGame(true); // Reset everything and restart
+        });
+
+        // Initial setup on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // This ensures all game elements are hidden on load
+            document.getElementById('score-board').style.display = 'none';
+            document.getElementById('game-board').style.display = 'none';
+        });
+
+    </script>
+
+</body>
+</html>
